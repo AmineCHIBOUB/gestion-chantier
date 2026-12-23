@@ -20,6 +20,11 @@ class User  extends Authenticatable implements JWTSubject
      *
      * @return mixed
      */
+    public function peutVoirChantier($idChantier): bool
+    {
+        return $this->isAdmin() || $this->chantiers()->whereKey($idChantier)->exists();
+    }
+
     public function getJWTIdentifier()
     {
         return $this->getKey();

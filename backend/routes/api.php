@@ -24,7 +24,7 @@ Route::middleware('auth:api')->group(function () {
 
     Route::get('/chantier/{id}', [ChantierController::class, 'getChantierById']);
     Route::get('/affectations/user/{id}', [AffectationController::class, 'getByUser']);
-    Route::get('/plans', [PlanController::class, 'index']);
+    Route::get('/chantier/{id}/plans', [PlanController::class, 'parChantier']);
     Route::get('/plans/{id}', [PlanController::class, 'show']);
     Route::get('/autorisation', [AutorisationController::class, 'index']);
     Route::get('/autorisation/{id}', [AutorisationController::class, 'show']);
@@ -59,6 +59,7 @@ Route::middleware(['auth:api', 'admin'])->group(function () {
     Route::post('/pointage', [PointageController::class, 'create']);
     Route::get('/pointage', [PointageController::class, 'getAll']);
 
+    Route::get('/plans', [PlanController::class, 'index']);
     Route::post('/plans', [PlanController::class, 'store']);
     Route::put('/plans/{id}', [PlanController::class, 'update']);
     Route::delete('/plans/{id}', [PlanController::class, 'destroy']);

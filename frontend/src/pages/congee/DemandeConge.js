@@ -51,7 +51,7 @@ const DemandeConge = () => {
       id_demande: id,
       annulation: true
     }
-    axios.put("http://localhost:8000/api/demandeconge/Annulation", data)
+    axios.put("http://localhost:8000/api/demandeconge/annulation", data)
       .then((res) => {
         setOpen(true)
         setsnackmsg("Annulation de congé")
@@ -75,8 +75,7 @@ const DemandeConge = () => {
     try {
       const response = await axios.post('http://localhost:8000/api/demandeconge/create', {
         "date_debut": fromDate,
-        "date_fin": toDate,
-        "userIdUser": user.id_user
+        "date_fin": toDate
       });
       console.log('Submitted:', response.data);
       setOpen(true)

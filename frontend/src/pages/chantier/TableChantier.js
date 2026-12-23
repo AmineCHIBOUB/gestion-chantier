@@ -33,10 +33,10 @@ export const ContenuChantier = (props) =>{
             })
         }else{
           
-          axios.get('http://localhost:8000/api/chantier/'+user.id_user) // Replace 'your-endpoint' with your specific endpoint
+          axios.get('http://localhost:8000/api/users/'+user.id_user+'/chantiers')
           .then((res)=>{
             setLoading(false)
-            setrows(res.data)
+            setrows(res.data.chantiers)
             
         })
         }

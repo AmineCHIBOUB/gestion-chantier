@@ -12,9 +12,18 @@ class PlanController extends Controller
         return Plan::all();
     }
 
-    public function show($id)
+    /** Plans d'un chantier. */
+    public function parChantier(Request $request, $id)
+    {
+        abort_unless($request->user()->peutVoirChantier($id), 403);
+
+        return Plan::where('chantierIdChantier', $id)->get();
+    }
+
+    public function show(Request $request, $id)
     {
         $plan = Plan::findOrFail($id);
+        abort_unless($request->user()->peutVoirChantier($plan->chantierIdChantier), 403);
         return response()->download(storage_path('/app/public/' . $plan->label));
     }
 

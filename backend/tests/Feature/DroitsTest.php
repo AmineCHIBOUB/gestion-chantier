@@ -136,6 +136,7 @@ class DroitsTest extends TestCase
         $this->getJson("/api/habilite/HabiliteUploads/$doc->id_habilite")->assertStatus(403);
         $this->deleteJson("/api/habilite/$doc->id_habilite")->assertStatus(403);
         $this->getJson("/api/chantier/$chantier->id_Chantier")->assertStatus(403);
+        $this->getJson("/api/chantier/$chantier->id_Chantier/plans")->assertStatus(403);
     }
 
     public function test_un_collaborateur_voit_ses_chantiers(): void
@@ -150,6 +151,7 @@ class DroitsTest extends TestCase
 
         $this->getJson("/api/users/$moi->id_user/chantiers")->assertOk()->assertJsonPath('chantiers.0.nom_chantier', 'Pont');
         $this->getJson("/api/chantier/$chantier->id_Chantier")->assertOk();
+        $this->getJson("/api/chantier/$chantier->id_Chantier/plans")->assertOk()->assertExactJson([]);
     }
 
     public function test_habilitation_ajout_remplacement_et_suppression(): void

@@ -125,7 +125,7 @@ const groupedData = data.reduce((acc, item) => {
     if(isUserSelected){
         axios.post('http://localhost:8000/api/pointage', {
             date:formattedDate,
-            user:user.id_user,
+            userIdUser:user.id_user,
             presense : true
         })
         .then(response => {
@@ -137,7 +137,7 @@ const groupedData = data.reduce((acc, item) => {
     }else{
         axios.post('http://localhost:8000/api/pointage', {
             date:formattedDate,
-            user:user.id_user,
+            userIdUser:user.id_user,
             presense : false
         })
         .then(response => {

@@ -44,10 +44,7 @@ class ChantierController extends Controller
         $chantier = Chantier::findOrFail($id);
 
         // Un collaborateur ne consulte que les chantiers où il est affecté
-        abort_unless(
-            $request->user()->isAdmin() || $request->user()->chantiers()->whereKey($id)->exists(),
-            403
-        );
+        abort_unless($request->user()->peutVoirChantier($id), 403);
 
         return response()->json($chantier);
     }

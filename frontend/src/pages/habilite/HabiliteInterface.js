@@ -4,7 +4,8 @@ import { useState } from "react";
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
-import axios from "axios";
+import axios from "axios"
+import ouvrirFichier from "../../ouvrirFichier";
 export default function HabiliteInterface(){
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(5);
@@ -40,8 +41,7 @@ export default function HabiliteInterface(){
     const handlpdf=(e)=>{
         const data = new FormData() 
         data.append('label', e.target.files[0])
-        data.append('user',user.id_user)
-        console.log(user)
+        data.append('userIdUser',user.id_user)
     axios.post("http://localhost:8000/api/habilite/",data)
     .then((res)=>{
         setOpen(true)
@@ -53,7 +53,9 @@ export default function HabiliteInterface(){
     const handlpdfchange=(e,id)=>{
         const data = new FormData() 
         data.append('label', e.target.files[0])
-    axios.put("http://localhost:8000/api/habilite/"+id,data)
+        // PHP ne lit pas les fichiers envoyés en PUT
+        data.append('_method', 'PUT')
+    axios.post("http://localhost:8000/api/habilite/"+id,data)
     .then((res)=>{
         setOpen(true)
         setsnackmsg("habilite bien changer")
@@ -95,7 +97,7 @@ export default function HabiliteInterface(){
           ).map((row)=>(
                             <TableRow key={row.id_habilite}>
                                 <TableCell>Habilite_{habiliteNumber++}</TableCell>
-                                <TableCell sx={{display:"flex" , columnGap:1}}><Button variant="outlined" color="inherit" onClick={()=>window.location.href = 'http://localhost:9090/habilite/HabiliteUploads/'+row.label}><VisibilityIcon/></Button>
+                                <TableCell sx={{display:"flex" , columnGap:1}}><Button variant="outlined" color="inherit" onClick={()=>ouvrirFichier('http://localhost:8000/api/habilite/HabiliteUploads/'+row.id_habilite, 'habilitation')}><VisibilityIcon/></Button>
                                 <Button  variant="outlined" component="label" color="warning" onChange={(e)=>handlpdfchange(e,row.id_habilite)}><input type="file" hidden /> <EditIcon/></Button>
                                 <Button  variant="outlined" component="label" color="error" onClick={()=>handlesupp(row.id_habilite)}><DeleteIcon/></Button>
                                 </TableCell>

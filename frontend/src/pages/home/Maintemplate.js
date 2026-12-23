@@ -129,15 +129,14 @@ export default function Maintemplate(props) {
   };
   const handleLogout = () => {
     handleCloseUserMenu();
-    axios.post('http://localhost:9090/user/Signout',
-      { "email": userData.email })
-      .then((res) => {
-        if (res.data.error === false) {
-          localStorage.removeItem('token');
-          localStorage.removeItem('userData');
-          navigate('/');
-        }
-      })
+    // On quitte la session même si le jeton est déjà expiré
+    axios.post('http://localhost:8000/api/user/logout')
+      .catch(() => {})
+      .finally(() => {
+        localStorage.removeItem('token');
+        localStorage.removeItem('userData');
+        navigate('/');
+      });
   };
 
   const [anchorP, setAnchorP] = React.useState(null);

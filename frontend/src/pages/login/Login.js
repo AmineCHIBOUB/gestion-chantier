@@ -29,7 +29,7 @@ const Login = () => {
         const userData = JSON.parse(localStorage.getItem('userData'));
         if (token&& userData) {
           axios.post(
-            'http://localhost:9090/user/verifyToken',
+            'http://localhost:8000/api/user/verifyToken',
             {"email":userData.email},
             {
               headers: {
@@ -47,6 +47,11 @@ const Login = () => {
             } else {
               setLoading(false);
             }
+          }).catch(() => {
+            // Jeton expiré ou invalide : retour au formulaire
+            localStorage.removeItem('token');
+            localStorage.removeItem('userData');
+            setLoading(false);
           });
         } else {
           setLoading(false);
@@ -86,6 +91,11 @@ const Login = () => {
         setMessage(res.data.message);
         setLoading(false)
       }
+      }).catch((err) => {
+        setMessage(err.response?.status === 429
+          ? "Trop d'essais, réessayez dans une minute"
+          : err.response?.data?.message || "Connexion au serveur impossible");
+        setLoading(false);
       })
   };
   if (loading) {
