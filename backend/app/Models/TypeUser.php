@@ -8,6 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 class TypeUser extends Model
 {
     use HasFactory;
+
+    public const ADMIN = 'Administrateur';
+
     protected $table = "type_user";
     protected $primaryKey="id_type";
     public $timestamps = false;
@@ -15,6 +18,6 @@ class TypeUser extends Model
     
     public function users()
     {
-        return $this->hasMany(User::class, 'id_type_user');
+        return $this->hasMany(User::class, 'typeUserIdType');
     }
 }

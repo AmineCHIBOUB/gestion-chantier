@@ -28,6 +28,20 @@ class User  extends Authenticatable implements JWTSubject
     protected $table = "users";
     protected $primaryKey="id_user";
     protected $fillable = ['name', 'prenom', 'cin', 'email', 'password', 'activeSession', 'restraction'];
+
+    // Jamais renvoyés par l'API
+    protected $hidden = ['password', 'activeSession', 'remember_token'];
+
+    public function isAdmin(): bool
+    {
+        return $this->typeUser?->label === TypeUser::ADMIN;
+    }
+
+    /** Un collaborateur n'accède qu'à ses propres données, un administrateur à toutes. */
+    public function peutAcceder($idUser): bool
+    {
+        return $this->isAdmin() || (int) $idUser === (int) $this->id_user;
+    }
     public function pointages()
     {
         return $this->hasMany(Pointage::class, 'userIdUser', 'id_user');

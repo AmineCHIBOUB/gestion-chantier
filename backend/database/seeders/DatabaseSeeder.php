@@ -14,7 +14,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $admin = TypeUser::firstOrCreate(['label' => 'Administrateur']);
+        $admin = TypeUser::firstOrCreate(['label' => TypeUser::ADMIN]);
         TypeUser::firstOrCreate(['label' => 'Colaborateur']);
 
         // Compte de démonstration pour un usage local uniquement

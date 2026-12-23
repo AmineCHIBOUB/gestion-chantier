@@ -32,7 +32,7 @@ class TypeUserController extends Controller
         ]);
 
         $typeUser = TypeUser::findOrFail($id);
-        $typeUser->update($request->all());
+        $typeUser->update($request->only('label'));
 
         return response()->json($typeUser, 200);
     }

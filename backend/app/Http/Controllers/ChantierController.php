@@ -8,24 +8,25 @@ class ChantierController extends Controller
 {
     public function create(Request $request)
     {
-        $request->validate([
+        $data = $request->validate([
             'nom_chantier' => 'required|string',
+            'localisation' => 'nullable|string',
         ]);
 
-        $chantier = Chantier::create($request->all());
+        $chantier = Chantier::create($data);
 
         return response()->json(['error' => false, 'message' => 'Chantier bien ajouté', 'chantier' => $chantier]);
     }
 
     public function update(Request $request, $id)
     {
-        $request->validate([
-            'nom_chantier' => 'required|string',
-            'localisation' => 'required|string',
+        $data = $request->validate([
+            'nom_chantier' => 'sometimes|required|string',
+            'localisation' => 'sometimes|required|string',
         ]);
 
         $chantier = Chantier::findOrFail($id);
-        $chantier->update($request->all());
+        $chantier->update($data);
 
         return response()->json(['error' => false, 'message' => 'Chantier mis à jour', 'chantier' => $chantier]);
     }
@@ -38,9 +39,15 @@ class ChantierController extends Controller
         return response()->json(['error' => false, 'message' => 'Chantier supprimé']);
     }
 
-    public function getChantierById($id)
+    public function getChantierById(Request $request, $id)
     {
         $chantier = Chantier::findOrFail($id);
+
+        // Un collaborateur ne consulte que les chantiers où il est affecté
+        abort_unless(
+            $request->user()->isAdmin() || $request->user()->chantiers()->whereKey($id)->exists(),
+            403
+        );
 
         return response()->json($chantier);
     }
