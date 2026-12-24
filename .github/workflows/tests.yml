@@ -1,0 +1,46 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  api:
+    name: API Laravel
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_sqlite, mbstring, gd
+      - run: composer install --no-interaction --prefer-dist
+      - run: vendor/bin/phpunit
+  interface:
+    name: Interface React
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+  image:
+    name: Image de production
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t chantier .
+      - name: L'application démarre et répond
+        run: |
+          docker run -d --name chantier -p 10000:10000 -e PORT=10000 -e APP_ENV=production -e APP_DEMO=true -e CACHE_STORE=file -e SESSION_DRIVER=file chantier
+          for i in $(seq 1 40); do curl -fs localhost:10000/up >/dev/null && break; sleep 2; done
+          curl -fsS -o /dev/null localhost:10000/up || { docker logs chantier; exit 1; }
+          curl -fsS localhost:10000/ | grep -q '<div id="root"'
