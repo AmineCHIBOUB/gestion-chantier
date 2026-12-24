@@ -10,6 +10,7 @@ class TypeUser extends Model
     use HasFactory;
 
     public const ADMIN = 'Administrateur';
+    public const COLLABORATEUR = 'Collaborateur';
 
     protected $table = "type_user";
     protected $primaryKey="id_type";

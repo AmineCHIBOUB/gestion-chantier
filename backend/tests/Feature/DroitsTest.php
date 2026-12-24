@@ -40,7 +40,7 @@ class DroitsTest extends TestCase
 
     private function collaborateur(): User
     {
-        return $this->utilisateur('Colaborateur');
+        return $this->utilisateur(TypeUser::COLLABORATEUR);
     }
 
     public function test_connexion_reussie_sans_exposer_le_mot_de_passe(): void
@@ -77,6 +77,7 @@ class DroitsTest extends TestCase
     public function test_sans_jeton_acces_refuse(): void
     {
         $this->getJson('/api/user')->assertStatus(401);
+        $this->get('/api/user')->assertStatus(401); // même sans l'en-tête Accept
         $this->getJson('/api/demandeconge/1')->assertStatus(401);
     }
 
@@ -98,7 +99,7 @@ class DroitsTest extends TestCase
 
     public function test_un_admin_cree_un_utilisateur_avec_son_role(): void
     {
-        $type = TypeUser::firstOrCreate(['label' => 'Colaborateur']);
+        $type = TypeUser::firstOrCreate(['label' => TypeUser::COLLABORATEUR]);
 
         $this->actingAs($this->admin(), 'api')->postJson('/api/user/create', [
             'name' => 'Durand', 'prenom' => 'Léa', 'cin' => 'ZZ1', 'email' => 'lea@example.com',
@@ -156,20 +157,78 @@ class DroitsTest extends TestCase
 
     public function test_habilitation_ajout_remplacement_et_suppression(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $moi = $this->collaborateur();
         $this->actingAs($moi, 'api');
 
         $id = $this->postJson('/api/habilite', ['label' => UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')])
             ->assertSuccessful()->assertJsonPath('userIdUser', $moi->id_user)->json('id_habilite');
         $ancien = Habilite::find($id)->label;
-        Storage::disk('public')->assertExists($ancien);
+        Storage::disk('local')->assertExists($ancien);
 
         $this->putJson("/api/habilite/$id", ['label' => UploadedFile::fake()->create('b.pdf', 10, 'application/pdf')])->assertOk();
-        Storage::disk('public')->assertMissing($ancien);
+        Storage::disk('local')->assertMissing($ancien);
 
         $this->get("/api/habilite/HabiliteUploads/$id")->assertOk()->assertDownload();
         $this->deleteJson("/api/habilite/$id")->assertOk();
         $this->assertDatabaseCount('habilite', 0);
+    }
+
+    public function test_documents_geres_par_l_admin_et_lus_par_l_equipe(): void
+    {
+        Storage::fake('local');
+        [$admin, $membre, $autre] = [$this->admin(), $this->collaborateur(), $this->collaborateur()];
+        $chantier = Chantier::create(['nom_chantier' => 'Pont']);
+        Affectation::create([
+            'date_debut' => '2027-01-01', 'date_fin' => '2027-02-01',
+            'userIdUser' => $membre->id_user, 'chantierIdChantier' => $chantier->id_Chantier,
+        ]);
+        $url = "/api/chantier/$chantier->id_Chantier/documents";
+        $fichier = fn (string $nom) => ['label' => UploadedFile::fake()->create($nom, 10, 'application/pdf')];
+
+        $this->actingAs($admin, 'api');
+        $id = $this->postJson("$url/planning", $fichier('mars.pdf'))
+            ->assertCreated()->assertJsonPath('nom', 'mars.pdf')->assertJsonMissingPath('label')->json('id_document');
+        $this->putJson("/api/documents/$id", $fichier('avril.pdf'))->assertOk()->assertJsonPath('nom', 'avril.pdf');
+        $this->assertCount(1, Storage::disk('local')->allFiles());
+        $this->postJson("$url/inconnu", $fichier('a.pdf'))->assertNotFound();
+        $this->postJson("$url/planning", ['label' => UploadedFile::fake()->create('a.php', 1, 'text/x-php')])->assertUnprocessable();
+
+        $this->actingAs($membre, 'api');
+        $this->getJson("$url/planning")->assertOk()->assertJsonCount(1);
+        $this->getJson("$url/certification")->assertOk()->assertJsonCount(0);
+        $this->get("/api/documents/$id")->assertOk()->assertDownload('avril.pdf');
+        $this->postJson("$url/planning", $fichier('b.pdf'))->assertForbidden();
+        $this->deleteJson("/api/documents/$id")->assertForbidden();
+
+        $this->actingAs($autre, 'api');
+        $this->getJson("$url/planning")->assertForbidden();
+        $this->getJson("/api/documents/$id")->assertForbidden();
+
+        $this->actingAs($admin, 'api')->deleteJson("/api/documents/$id")->assertNoContent();
+        $this->assertCount(0, Storage::disk('local')->allFiles());
+    }
+
+    public function test_tableau_de_bord_calcule_sur_les_vraies_donnees(): void
+    {
+        $this->travelTo('2027-03-15');
+        [$admin, $affecte, $enConge] = [$this->admin(), $this->collaborateur(), $this->collaborateur()];
+        $chantier = Chantier::create(['nom_chantier' => 'Pont']);
+        Chantier::create(['nom_chantier' => 'Tunnel']);
+        foreach ([$affecte, $enConge] as $user) {
+            Affectation::create([
+                'date_debut' => '2027-02-10', 'date_fin' => '2027-03-15',
+                'userIdUser' => $user->id_user, 'chantierIdChantier' => $chantier->id_Chantier,
+            ]);
+        }
+        Demandeconge::create(['userIdUser' => $enConge->id_user, 'date_debut' => '2027-03-15', 'date_fin' => '2027-03-16', 'validation' => true]);
+
+        $this->actingAs($affecte, 'api')->getJson('/api/dashboard')->assertForbidden();
+        $this->actingAs($admin, 'api')->getJson('/api/dashboard')->assertOk()
+            ->assertJsonPath('collaborateurs', ['affectes' => 1, 'enConge' => 1, 'nonAffectes' => 0])
+            ->assertJsonPath('chantiers', ['actifs' => 1, 'inactifs' => 1])
+            ->assertJsonCount(7, 'mois')
+            ->assertJsonPath('mois.4', ['mois' => '2027-01', 'affectes' => 0, 'nonAffectes' => 2])
+            ->assertJsonPath('mois.5', ['mois' => '2027-02', 'affectes' => 2, 'nonAffectes' => 0]);
     }
 }

@@ -1,89 +1,94 @@
 <?php
 
 namespace App\Http\Controllers;
+
 use App\Models\Demandeconge;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
+/** Une demande est en attente, puis validée, refusée ou annulée. Une réponse est définitive. */
 class DemandecongeController extends Controller
 {
     public function create(Request $request)
     {
-        $request->validate([
-            'date_debut' => 'required|date',
+        $d = $request->validate([
+            'date_debut' => 'required|date|after_or_equal:today',
             'date_fin' => 'required|date|after_or_equal:date_debut',
-        ]);
-
-        // Toujours pour l'utilisateur connecté, jamais pour l'identifiant envoyé par le client
-        Demandeconge::create([
-            'userIdUser' => $request->user()->id_user,
-            'date_debut' => $request->date_debut,
-            'date_fin' => $request->date_fin,
-        ]);
+            'motif' => 'nullable|string|max:500',
+        ], ['date_debut.after_or_equal' => 'La date de début est déjà passée.', 'date_fin.after_or_equal' => 'La date de fin est avant la date de début.']);
+        $id = $request->user()->id_user;
+        abort_if(Demandeconge::where('userIdUser', $id)->where('refuser', false)->where('annulation', false)
+            ->whereDate('date_debut', '<=', $d['date_fin'])->whereDate('date_fin', '>=', $d['date_debut'])->exists(),
+            422, 'Vous avez déjà une demande sur ces dates.');
+        Demandeconge::create($d + ['userIdUser' => $id]);
 
         return response()->json(['error' => false, 'message' => 'Demande de congé bien ajoutée']);
     }
 
     public function annulation(Request $request)
     {
-        $request->validate([    
-            'id_demande' => 'required',
-            'annulation' => 'required|boolean',
-        ]);
-
-        $demande = Demandeconge::findOrFail($request->id_demande);
+        $demande = $this->trouver($request);
         abort_unless($request->user()->peutAcceder($demande->userIdUser), 403);
-        $demande->update(['annulation' => $request->annulation]);
+        abort_if($demande->refuser || $demande->annulation, 422, 'Cette demande est déjà close.');
+        abort_if($demande->date_debut <= today()->toDateString() && $demande->validation, 422, 'Ce congé a déjà commencé.');
+        $demande->update(['annulation' => true]);
 
         return response()->json(['error' => false, 'message' => 'Demande bien annulée']);
     }
 
-    public function refuser(Request $request)
-    {
-        $request->validate([
-            'id_demande' => 'required',
-            'refuser' => 'required|boolean',
-        ]);
-
-        Demandeconge::findOrFail($request->id_demande)->update(['refuser' => $request->refuser]);
-
-        return response()->json(['error' => false, 'message' => 'Demande bien refusée']);
-    }
-
     public function validation(Request $request)
     {
-        $request->validate([
-            'id_demande' => 'required',
-            'validation' => 'required|boolean',
-        ]);
-
-        Demandeconge::findOrFail($request->id_demande)->update(['validation' => $request->validation]);
+        $this->enAttente($request)->update(['validation' => true]);
 
         return response()->json(['error' => false, 'message' => 'Demande bien validée']);
     }
 
+    public function refuser(Request $request)
+    {
+        $this->enAttente($request)->update(['refuser' => true]);
+
+        return response()->json(['error' => false, 'message' => 'Demande bien refusée']);
+    }
+
     public function getconge()
     {
-        $conge = Demandeconge::with('user')->get()->toArray();
-
-        $congeWithoutPassword = array_map(function($demande) {
-            $user = $demande['user'];
-            unset($user['password'], $user['activeSession']);
-            unset($demande['user']['password'], $demande['user']['activeSession']);
-            $demande['user'] = $user;
-            return $demande;
-        }, $conge);
-
-        return response()->json($congeWithoutPassword);
+        return Demandeconge::with('user')->orderByDesc('date_debut')->get()->map(fn ($c) => $this->ligne($c));
     }
 
     public function getcongbyid(Request $request, $id)
     {
         abort_unless($request->user()->peutAcceder($id), 403);
 
-        $conge = Demandeconge::whereHas('user', function ($query) use ($id) {
-            $query->where('id_user', $id);
-        })->get();
+        return Demandeconge::with('user')->where('userIdUser', $id)->orderByDesc('date_debut')->get()->map(fn ($c) => $this->ligne($c));
+    }
 
-        return response()->json($conge);
+    /** Identifiants des personnes en congé validé ce jour-là. */
+    public static function enCongeLe(string $jour): Collection
+    {
+        return Demandeconge::where('validation', true)->where('annulation', false)
+            ->whereDate('date_debut', '<=', $jour)->whereDate('date_fin', '>=', $jour)
+            ->distinct()->pluck('userIdUser');
+    }
+
+    private function trouver(Request $request): Demandeconge
+    {
+        return Demandeconge::findOrFail($request->validate(['id_demande' => 'required|integer'])['id_demande']);
+    }
+
+    private function enAttente(Request $request): Demandeconge
+    {
+        $demande = $this->trouver($request);
+        abort_if($demande->validation || $demande->refuser || $demande->annulation, 422, 'Cette demande a déjà reçu une réponse.');
+
+        return $demande;
+    }
+
+    private function ligne(Demandeconge $c): array
+    {
+        return [
+            'id_demande' => $c->id_demande, 'nom' => $c->user ? "{$c->user->prenom} {$c->user->name}" : '',
+            'date_debut' => $c->date_debut, 'date_fin' => $c->date_fin, 'motif' => $c->motif,
+            'statut' => $c->annulation ? 'annule' : ($c->refuser ? 'refuse' : ($c->validation ? 'valide' : 'en_attente')),
+        ];
     }
 }

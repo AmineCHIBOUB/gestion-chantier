@@ -47,6 +47,12 @@ class User  extends Authenticatable implements JWTSubject
     {
         return $this->isAdmin() || (int) $idUser === (int) $this->id_user;
     }
+    /** Tout le monde sauf les administrateurs. */
+    public function scopeCollaborateurs($query)
+    {
+        return $query->where('restraction', false)->whereDoesntHave('typeUser', fn ($q) => $q->where('label', TypeUser::ADMIN));
+    }
+
     public function pointages()
     {
         return $this->hasMany(Pointage::class, 'userIdUser', 'id_user');

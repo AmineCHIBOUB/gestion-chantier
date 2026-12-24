@@ -1,0 +1,26 @@
+# Démonstration en ligne sur Render : New > Blueprint, puis choisir ce dépôt.
+services:
+  - type: web
+    name: gestion-chantier-demo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /up
+    autoDeployTrigger: commit
+    envVars:
+      - key: APP_NAME
+        value: Gestion de chantier
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_DEMO
+        value: "true"
+      - key: TRUSTED_PROXIES
+        value: "*"
+      - key: CACHE_STORE
+        value: file
+      - key: SESSION_DRIVER
+        value: file
+      - key: LOG_LEVEL
+        value: warning

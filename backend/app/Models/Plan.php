@@ -10,5 +10,7 @@ class Plan extends Model
     public $timestamps = false;
     protected $table = "plan";
     protected $primaryKey="id_plan";
-    protected $fillable = ['chantierIdChantier', 'label'];
+    protected $fillable = ['chantierIdChantier', 'label', 'nom'];
+
+    protected $hidden = ['label'];
 }
