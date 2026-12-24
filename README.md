@@ -2,6 +2,12 @@
 
 Application web de gestion de chantiers pour les entreprises du BTP : suivi des chantiers, affectation des équipes, pointage, demandes de congé, habilitations et plans.
 
+## Voir le site
+
+**[gestion-chantier-demo.onrender.com](https://gestion-chantier-demo.onrender.com)**
+
+Sur la page de connexion, choisir administrateur ou collaborateur. Les données sont fictives. Après une période sans visite, le premier chargement prend environ une minute.
+
 ## Fonctionnalités
 
 ![Tableau de bord](docs/tableau-de-bord.png)
