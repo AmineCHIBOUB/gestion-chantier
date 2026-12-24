@@ -12,9 +12,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        $middleware->alias(['admin' => \App\Http\Middleware\AdminMiddleware::class]);
-        //
+        $middleware->alias(['admin' => \App\Http\Middleware\AdminMiddleware::class, 'actif' => \App\Http\Middleware\CompteActif::class]);
+        $middleware->redirectGuestsTo(fn () => null); // une API répond 401, elle ne redirige pas
+        $middleware->api(append: [\App\Http\Middleware\ModeDemo::class]);
+        // Chez un hébergeur, l'adresse du visiteur est transmise par son proxy
+        $middleware->trustProxies(at: env("TRUSTED_PROXIES"));
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        $exceptions->shouldRenderJsonWhen(fn ($request) => $request->is('api/*'));
     })->create();

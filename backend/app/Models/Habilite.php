@@ -11,5 +11,12 @@ class Habilite extends Model
     public $timestamps = false;
     protected $table = "habilite";
     protected $primaryKey="id_habilite";
-    protected $fillable = ['userIdUser', 'label'];
+    protected $fillable = ['userIdUser', 'label', 'nom', 'expire_le'];
+
+    protected $hidden = ['label'];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'userIdUser', 'id_user');
+    }
 }

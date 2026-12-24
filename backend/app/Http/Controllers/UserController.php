@@ -1,10 +1,12 @@
 <?php
 
 namespace App\Http\Controllers;
+use App\Models\Habilite;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Tymon\JWTAuth\Facades\JWTAuth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 class UserController extends Controller
 {
     public function login(Request $request)
@@ -21,6 +23,9 @@ class UserController extends Controller
         return response()->json(["message" => "Identifiants incorrects", "error" => true], 401);
     }
 
+    if ($user->restraction) {
+        return response()->json(["message" => "Ce compte est désactivé.", "error" => true], 403);
+    }
     $token = JWTAuth::fromUser($user);
 
     // Store the token in the database
@@ -34,6 +39,15 @@ class UserController extends Controller
         $request->user()->update(['activeSession' => null]);
         JWTAuth::invalidate(JWTAuth::getToken());
         return response()->json(['message' => 'User logged out successfully']);
+    }
+
+    public function motDePasse(Request $request)
+    {
+        $d = $request->validate(['actuel' => 'required|string', 'nouveau' => 'required|string|min:8|confirmed|different:actuel']);
+        abort_unless(Hash::check($d['actuel'], $request->user()->password), 422, 'Le mot de passe actuel est faux.');
+        $request->user()->update(['password' => Hash::make($d['nouveau'])]);
+
+        return response()->json(['message' => 'Mot de passe changé']);
     }
 
     public function verifyToken(Request $request)
@@ -79,6 +93,9 @@ class UserController extends Controller
             $validatedData['password'] = Hash::make($validatedData['password']);
         }
 
+        $moi = $user->is($request->user());
+        abort_if($moi && ($validatedData['restraction'] ?? false), 422, 'Vous ne pouvez pas désactiver votre propre compte.');
+        abort_if($moi && isset($validatedData['typeUser']) && (int) $validatedData['typeUser'] !== (int) $user->typeUserIdType, 422, 'Vous ne pouvez pas changer votre propre rôle.');
         $user->fill($validatedData);
         if (!empty($validatedData['typeUser'])) {
             $user->typeUserIdType = $validatedData['typeUser'];
@@ -97,10 +114,13 @@ class UserController extends Controller
     }
 
 
-    public function delete($id)
+    public function delete(Request $request, $id)
     {
         $user = User::findOrFail($id);
+        abort_if($user->is($request->user()), 422, 'Vous ne pouvez pas supprimer votre propre compte.');
+        $fichiers = Habilite::where('userIdUser', $id)->pluck('label')->all();
         $user->delete();
+        Storage::disk('local')->delete($fichiers);
         return response()->json(['message' => 'User deleted successfully']);
     }
 
@@ -119,7 +139,7 @@ class UserController extends Controller
         $user = User::with('chantiers')->findOrFail($id);
         
         // Maintenant, vous pouvez accéder aux chantiers de l'utilisateur
-        $chantiers = $user->chantiers;
+        $chantiers = $user->chantiers->unique('id_Chantier')->values();
 
         // Retourner les chantiers associés à l'utilisateur
         return response()->json(['chantiers' => $chantiers, "error" => false]);

@@ -65,6 +65,9 @@ return [
     |
     */
 
+    // Démonstration publique : comptes affichés à la connexion, actions sensibles bloquées
+    'demo' => (bool) env('APP_DEMO', false),
+
     'timezone' => env('APP_TIMEZONE', 'UTC'),
 
     /*
