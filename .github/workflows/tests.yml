@@ -17,6 +17,7 @@ jobs:
           php-version: "8.3"
           extensions: pdo_sqlite, mbstring, gd
       - run: composer install --no-interaction --prefer-dist --ignore-platform-req=php
+      - run: cp .env.example .env && php artisan key:generate
       - run: vendor/bin/phpunit
   interface:
     name: Interface React
