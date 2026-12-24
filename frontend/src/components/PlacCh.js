@@ -5,6 +5,7 @@ import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import axios from "axios";
+import ouvrirFichier from "../ouvrirFichier"
 export default function PlanCh(props){
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(5);
@@ -27,7 +28,7 @@ export default function PlanCh(props){
     
 }
     const gethabilite = ()=>{
-        axios.get("http://localhost:8000/api/plans"+props.idch)
+        axios.get("http://localhost:8000/api/chantier/"+props.idch+"/plans")
         .then((res)=>{
             setrows(res.data)
         })
@@ -53,9 +54,9 @@ export default function PlanCh(props){
             ? rows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
             : rows
           ).map((row)=>(
-                            <TableRow key={row.id_Plan}>
+                            <TableRow key={row.id_plan}>
                                 <TableCell>Plan_{habiliteNumber++}</TableCell>
-                                <TableCell sx={{display:"flex" , columnGap:1}}><Button variant="outlined" color="inherit" onClick={()=>window.location.href = 'https://serv.yuliagroup.com/plan/PlanUploads/'+row.label}><VisibilityIcon/></Button>
+                                <TableCell sx={{display:"flex" , columnGap:1}}><Button variant="outlined" color="inherit" onClick={()=>ouvrirFichier('http://localhost:8000/api/plans/'+row.id_plan, 'plan')}><VisibilityIcon/></Button>
                                 </TableCell>
                             </TableRow>
                         ))}

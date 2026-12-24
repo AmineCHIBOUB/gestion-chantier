@@ -5,6 +5,7 @@ import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import axios from "axios";
+import ouvrirFichier from "../ouvrirFichier"
 export default function Plan(props){
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(5);
@@ -27,7 +28,7 @@ export default function Plan(props){
     
 }
     const gethabilite = ()=>{
-        axios.get("http://localhost:8000/api/plans/"+props.idch)
+        axios.get("http://localhost:8000/api/chantier/"+props.idch+"/plans")
         .then((res)=>{
             setrows(res.data)
         })
@@ -39,8 +40,7 @@ export default function Plan(props){
     const handlpdf=(e)=>{
         const data = new FormData() 
         data.append('label', e.target.files[0])
-        data.append('chantier',props.idch)
-        console.log(props.idch)
+        data.append('chantierIdChantier',props.idch)
     axios.post("http://localhost:8000/api/plans",data)
     .then((res)=>{
         setOpen(true)
@@ -62,7 +62,8 @@ export default function Plan(props){
     const handlpdfchange=(e,id)=>{
         const data = new FormData() 
         data.append('label', e.target.files[0])
-    axios.put("http://localhost:8000/api/plans/"+id,data)
+    data.append('_method', 'PUT') // PHP ne lit pas les fichiers envoyés en PUT
+    axios.post("http://localhost:8000/api/plans/"+id,data)
     .then((res)=>{
         setOpen(true)
         setsnackmsg("plan bien changer")
@@ -121,9 +122,9 @@ export default function Plan(props){
             ? rows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
             : rows
           ).map((row)=>(
-                            <TableRow key={row.id_Plan}>
+                            <TableRow key={row.id_plan}>
                                 <TableCell>Plan_{habiliteNumber++}</TableCell>
-                                <TableCell sx={{display:"flex" , columnGap:1}}><Button variant="outlined" color="inherit" onClick={()=>window.location.href = 'https://serv.yuliagroup.com/plan/PlanUploads/'+row.label}><VisibilityIcon/></Button>
+                                <TableCell sx={{display:"flex" , columnGap:1}}><Button variant="outlined" color="inherit" onClick={()=>ouvrirFichier('http://localhost:8000/api/plans/'+row.id_plan, 'plan')}><VisibilityIcon/></Button>
                                 <Button  variant="outlined" component="label" color="warning" onChange={(e)=>handlpdfchange(e,row.id_plan)}><input type="file" hidden /> <EditIcon/></Button>
                                 <Button  variant="outlined" component="label" color="error" onClick={()=>handlesupp(row.id_plan)}><DeleteIcon/></Button>
                                 </TableCell>

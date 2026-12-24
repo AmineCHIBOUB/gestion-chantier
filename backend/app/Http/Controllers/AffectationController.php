@@ -10,7 +10,7 @@ class AffectationController extends Controller
     {
         $validatedData = $request->validate([
             'date_debut' => 'required|date',
-            'date_fin' => 'required|date',
+            'date_fin' => 'required|date|after_or_equal:date_debut',
             'user' => 'required|numeric',
             'chantier' => 'required|numeric',
         ]);
@@ -26,7 +26,7 @@ class AffectationController extends Controller
 
         $validatedData = $request->validate([
             'date_debut' => 'required|date',
-            'date_fin' => 'required|date',
+            'date_fin' => 'required|date|after_or_equal:date_debut',
             'user' => 'required|numeric',
             'chantier' => 'required|numeric',
         ]);
@@ -68,8 +68,10 @@ class AffectationController extends Controller
         return response()->json(['data' => $affectations]);
     }
 
-    public function getByUser($id)
+    public function getByUser(Request $request, $id)
     {
+        abort_unless($request->user()->peutAcceder($id), 403);
+
         $affectations = Affectation::with('user')->where('userIdUser', $id)->get();
 
         return response()->json(['data' => $affectations]);

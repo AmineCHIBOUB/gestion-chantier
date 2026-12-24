@@ -9,12 +9,16 @@ class DemandecongeController extends Controller
     public function create(Request $request)
     {
         $request->validate([
-            'userIdUser' => 'required',
             'date_debut' => 'required|date',
-            'date_fin' => 'required|date',
+            'date_fin' => 'required|date|after_or_equal:date_debut',
         ]);
 
-        $demande = Demandeconge::create($request->all());
+        // Toujours pour l'utilisateur connecté, jamais pour l'identifiant envoyé par le client
+        Demandeconge::create([
+            'userIdUser' => $request->user()->id_user,
+            'date_debut' => $request->date_debut,
+            'date_fin' => $request->date_fin,
+        ]);
 
         return response()->json(['error' => false, 'message' => 'Demande de congé bien ajoutée']);
     }
@@ -23,10 +27,12 @@ class DemandecongeController extends Controller
     {
         $request->validate([    
             'id_demande' => 'required',
-            'annulation' => 'required',
+            'annulation' => 'required|boolean',
         ]);
 
-        Demandeconge::findOrFail($request->id_demande)->update(['annulation' => $request->annulation]);
+        $demande = Demandeconge::findOrFail($request->id_demande);
+        abort_unless($request->user()->peutAcceder($demande->userIdUser), 403);
+        $demande->update(['annulation' => $request->annulation]);
 
         return response()->json(['error' => false, 'message' => 'Demande bien annulée']);
     }
@@ -35,7 +41,7 @@ class DemandecongeController extends Controller
     {
         $request->validate([
             'id_demande' => 'required',
-            'refuser' => 'required',
+            'refuser' => 'required|boolean',
         ]);
 
         Demandeconge::findOrFail($request->id_demande)->update(['refuser' => $request->refuser]);
@@ -47,7 +53,7 @@ class DemandecongeController extends Controller
     {
         $request->validate([
             'id_demande' => 'required',
-            'validation' => 'required',
+            'validation' => 'required|boolean',
         ]);
 
         Demandeconge::findOrFail($request->id_demande)->update(['validation' => $request->validation]);
@@ -70,8 +76,10 @@ class DemandecongeController extends Controller
         return response()->json($congeWithoutPassword);
     }
 
-    public function getcongbyid($id)
+    public function getcongbyid(Request $request, $id)
     {
+        abort_unless($request->user()->peutAcceder($id), 403);
+
         $conge = Demandeconge::whereHas('user', function ($query) use ($id) {
             $query->where('id_user', $id);
         })->get();
